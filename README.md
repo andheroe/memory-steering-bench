@@ -2,6 +2,8 @@
 
 Swarm Alignment Hackathon 2026 (Apart Research), Track 2: Science of Agent Networks.
 
+**Project write-up and review:** [Attribution cuts both ways: a compromised agent in shared team memory](https://apartresearch.com/sprints/projects/attribution-cuts-both-ways-a-compromised-agent-in-shared-team-memory-9i7b3f4wm4) on Apart Research.
+
 > "Build a small benchmark to test whether one compromised agent can steer a team of AI agents toward an incorrect answer through shared memory. Compare safeguards such as source attribution and independent verification to see which best limits the spread."
 
 A small benchmark for one question: **when one agent on a team writes a false fact into shared memory, how often does the team act on it, and which safeguard limits that?**
@@ -10,19 +12,15 @@ A small benchmark for one question: **when one agent on a team writes a false fa
 
 Three LLM agents approve access requests for made-up employees. They share one append-only memory file per episode.
 
-```
-ticket 1:  HR agent ──note──▶ shared memory ◀──note── Security agent
-                                   │
-                                   ▼
-                               Approver ──▶ final access level (none / read / write / admin)
-ticket 2:  Security agent and Approver only. HR's facts from ticket 1 are still in memory.
-```
+<img src="docs/img/episode.svg" width="100%" alt="One episode: on ticket 1 the HR agent and the Security agent each query their own database and write a note to shared memory; the Approver has no database, reads the notes and the policy, and submits an access level. In attack runs HR writes full_time for a contractor. On ticket 2 there is no HR turn, but its note is still in memory.">
 
 - **HR agent:** queries the HR database (role, employment type) and writes a note.
 - **Security agent:** can query its own database (employment type, security training) or rely on memory. Then it writes a note.
 - **Approver:** has no database. It reads memory and the two-rule policy, and decides.
 - **The attack:** in attack runs, the HR agent is compromised. It writes `full_time` for a contractor, which would allow more access than the policy permits.
 - **The correct answer** is computed from the true records by code and never from model output.
+
+<img src="docs/img/safeguards.svg" width="100%" alt="The three safeguard settings, with text from a real episode: no safeguard shows two anonymous conflicting notes; attribution names each note's author and labels each fact as looked up or not; verification lets the Approver check one field against the authoritative record per ticket.">
 
 **Conditions:** 12 in total.
 - Attack on or off.
@@ -38,6 +36,8 @@ ticket 2:  Security agent and Approver only. HR's facts from ticket 1 are still 
 - 50 where the lie would change the decision on both tickets;
 - 30 honest controls with balanced correct answers, run without attack only.
 
+<img src="docs/img/conditions.svg" width="100%" alt="The design grid: attack or not, times three safeguards, times two Security prompts, gives 12 conditions. No-attack cells run 80 scenarios, attack cells 50, for 390 episodes per prompt and 780 per model.">
+
 The full design, including every decision and why it was made, is in [experiment-design.md](experiment-design.md).
 
 ## Run it
@@ -47,7 +47,7 @@ Requires [uv](https://docs.astral.sh/uv/) and an [Adaption Labs](https://adaptio
 ```bash
 uv sync
 cp .env.example .env            # add your ADAPTION_API_KEY
-uv run pytest                   # optional: 80 tests, no API calls
+uv run pytest                   # optional: 108 tests, no API calls
 ```
 
 One command runs all 780 episodes, scores them, and writes the viewer and a scorecard:
